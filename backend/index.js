@@ -11,13 +11,26 @@ const path = require("path");
 const cors = require("cors");
 
 const port = process.env.PORT || 4000;
-const allowedOrigin = process.env.FRONTEND_API_LINK
-  ? process.env.FRONTEND_API_LINK.replace(/\/+$/, "")
-  : true;
+const allowedOrigins = new Set(
+  [
+    ...(process.env.FRONTEND_API_LINK
+      ? process.env.FRONTEND_API_LINK.split(",")
+      : []),
+    "https://student-managment-qkqk.vercel.app",
+    "http://localhost:3000",
+  ]
+    .map((origin) => origin.trim().replace(/\/+$/, ""))
+    .filter(Boolean)
+);
 
 app.use(
   cors({
-    origin: allowedOrigin,
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.has(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error("Not allowed by CORS"));
+    },
   })
 );
 
