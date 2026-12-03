@@ -3,7 +3,7 @@ const path = require("path");
 
 const storage = multer.diskStorage({
   destination: function (req, file, cb) {
-    cb(null, "./media");
+    cb(null, process.env.VERCEL ? "/tmp" : "./media");
   },
   filename: function (req, file, cb) {
     cb(null, Date.now() + path.extname(file.originalname));

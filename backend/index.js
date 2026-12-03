@@ -4,17 +4,20 @@ if (!buffer.SlowBuffer) {
   buffer.SlowBuffer = buffer.Buffer;
 }
 
-const connectToMongo = require("./database/db");
+const connectToMongo = require("./Database/db");
 const express = require("express");
 const app = express();
 const path = require("path");
-connectToMongo();
-const port = 4000 || process.env.PORT;
-var cors = require("cors");
+const cors = require("cors");
+
+const port = process.env.PORT || 4000;
+const allowedOrigin = process.env.FRONTEND_API_LINK
+  ? process.env.FRONTEND_API_LINK.replace(/\/+$/, "")
+  : true;
 
 app.use(
   cors({
-    origin: process.env.FRONTEND_API_LINK,
+    origin: allowedOrigin,
   })
 );
 
@@ -25,6 +28,18 @@ app.get("/", (req, res) => {
 });
 
 app.use("/media", express.static(path.join(__dirname, "media")));
+
+app.use(async (req, res, next) => {
+  try {
+    await connectToMongo();
+    next();
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: "Database connection failed",
+    });
+  }
+});
 
 app.use("/api/admin", require("./routes/details/admin-details.route"));
 app.use("/api/faculty", require("./routes/details/faculty-details.route"));
@@ -38,6 +53,11 @@ app.use("/api/material", require("./routes/material.route"));
 app.use("/api/exam", require("./routes/exam.route"));
 app.use("/api/marks", require("./routes/marks.route"));
 
-app.listen(port, () => {
-  console.log(`Server Listening On http://localhost:${port}`);
-});
+if (!process.env.VERCEL) {
+  connectToMongo().catch(() => {});
+  app.listen(port, () => {
+    console.log(`Server Listening On http://localhost:${port}`);
+  });
+}
+
+module.exports = app;
